@@ -1,0 +1,42 @@
+name: Android Overrides Check
+
+# Nightly check for whether the Android project generator still needs the npm overrides in android/package.json,
+# which move packages Bubblewrap brings in (tar and gaxios) past versions with known vulnerabilities. Once npm audit
+# reports nothing more without them, opens a PR that removes them and deletes this workflow.
+#
+# Requires the TS_COMPAT_PR_TOKEN secret: a fine-grained PAT for this repo with
+# Contents, Pull requests and Workflows read/write. GITHUB_TOKEN can't be used because it
+# isn't allowed to push changes to workflow files.
+
+on:
+  schedule:
+    - cron: '0 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check whether the Android overrides are still needed
+    runs-on: ubuntu-latest
+    env:
+      BRANCH: chore/remove-android-overrides
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Try resolving without the overrides
+        id: try
+        working-directory: android
+        run: bash ../.github/scripts/android-overrides-try.sh
+
+      - name: Open PR to remove the overrides
+        if: steps.try.outputs.needed == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.TS_COMPAT_PR_TOKEN }}
+        run: bash .github/scripts/open-cleanup-pr.sh android-overrides
