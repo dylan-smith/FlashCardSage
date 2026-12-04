@@ -3,6 +3,9 @@
 # change and deletes its workflow and scripts, which are no longer needed (this one too, once no other workflow
 # runs it). Does nothing if the PR is already open.
 # Usage: open-cleanup-pr.sh <check>, where <check> is one of:
+#   android-overrides  Removes the npm overrides from android/package.json, once the Android overrides check workflow
+#                      finds npm audit reports nothing more without them. The PR has the edits
+#                      android-overrides-try.sh made.
 #   pkcs-pin           Removes the System.Security.Cryptography.Pkcs pin, once the Pkcs pin check workflow finds the
 #                      backend builds cleanly without it. The PR has the project edits pkcs-pin-try.sh made.
 #   typescript-compat  Allows Dependabot TypeScript major updates, once the TypeScript/ESLint compatibility
@@ -13,6 +16,17 @@
 set -euo pipefail
 
 case "${1:-}" in
+  android-overrides)
+    found="The Android project generator has no more vulnerable packages without its npm overrides"
+    workflow=android-overrides-check.yml
+    title="Remove the Android project generator's npm overrides"
+    reason="Bubblewrap no longer brings in the vulnerable versions the overrides moved past."
+    body="The nightly Android overrides check found that, without the \`overrides\` in \`android/package.json\`, \`npm audit\` reports no package it doesn't report with them, so the packages Bubblewrap brings in no longer need moving past vulnerable versions.
+
+This PR:
+- removes the \`overrides\` from \`android/package.json\` and resolves \`android/package-lock.json\` again without them
+- deletes the nightly \`android-overrides-check\` workflow and its script, which are no longer needed"
+    ;;
   pkcs-pin)
     found="The backend builds without the System.Security.Cryptography.Pkcs pin"
     workflow=pkcs-pin-check.yml
@@ -36,7 +50,7 @@ This PR:
 - deletes the nightly \`typescript-eslint-compat\` workflow and its scripts, which are no longer needed"
     ;;
   *)
-    echo "Usage: $0 pkcs-pin|typescript-compat" >&2
+    echo "Usage: $0 android-overrides|pkcs-pin|typescript-compat" >&2
     exit 2
     ;;
 esac
