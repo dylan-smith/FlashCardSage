@@ -50,10 +50,7 @@ public static class UserAccounts
 
         // Keep the name and email in step with the account, and when they were last seen, here and on the request's
         // client, without writing on every request.
-        if ((name is not null && user.DisplayName != name)
-            || (email is not null && user.Email != email)
-            || IsStale(user.LastSeenAt, now)
-            || (client is { } seenOn && IsStale(LastSeenOn(user, seenOn), now)))
+        if (HasNewDetails(user, name, email) || IsLastSeenStale(user, now, client))
         {
             user.DisplayName = name ?? user.DisplayName;
             user.Email = email ?? user.Email;
@@ -62,6 +59,16 @@ public static class UserAccounts
         }
 
         return user.Id;
+    }
+
+    private static bool HasNewDetails(User user, string? name, string? email)
+    {
+        return (name is not null && user.DisplayName != name) || (email is not null && user.Email != email);
+    }
+
+    private static bool IsLastSeenStale(User user, DateTimeOffset now, AppClient? client)
+    {
+        return IsStale(user.LastSeenAt, now) || (client is { } seenOn && IsStale(LastSeenOn(user, seenOn), now));
     }
 
     private static bool IsStale(DateTimeOffset? lastSeenAt, DateTimeOffset now)
