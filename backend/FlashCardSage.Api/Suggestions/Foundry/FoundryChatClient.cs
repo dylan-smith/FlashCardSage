@@ -18,14 +18,17 @@ public class FoundryChatClient(HttpClient httpClient, FoundryChatOptions options
     // The answer to the request, read as T, which answerFormat describes as a strict JSON schema (see FoundrySchemas).
     // maxCompletionTokens covers the model's reasoning as well as its answer. Throws HttpRequestException if the
     // service fails or the answer can't be read.
+    //
+    // Short answers don't need much thought, and the page waits for them, so the model reasons briefly: "low" unless
+    // reasoningEffort says otherwise.
     public async Task<T?> AskAsync<T>(
         string instructions,
         string request,
         object answerFormat,
         int maxCompletionTokens,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string reasoningEffort = "low")
     {
-        // Short answers don't need much thought, and the page waits for them, so the model reasons briefly.
         using var message = new HttpRequestMessage(
             HttpMethod.Post, $"{options.Endpoint.TrimEnd('/')}/openai/v1/chat/completions")
         {
@@ -38,7 +41,7 @@ public class FoundryChatClient(HttpClient httpClient, FoundryChatOptions options
                     new { role = "user", content = request }
                 },
                 response_format = answerFormat,
-                reasoning_effort = "low",
+                reasoning_effort = reasoningEffort,
                 max_completion_tokens = maxCompletionTokens
             })
         };

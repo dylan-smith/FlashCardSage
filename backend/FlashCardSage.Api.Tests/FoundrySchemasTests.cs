@@ -44,6 +44,18 @@ public class FoundrySchemasTests
             json);
     }
 
+    [Fact]
+    public void Translation_IsAStrictSchemaForATranslation_AndItsOtherMeanings()
+    {
+        var json = JsonSerializer.Serialize(FoundrySchemas.Translation("translation"));
+
+        Assert.Equal(
+            Json("{'type':'json_schema','json_schema':{'name':'translation','strict':true,'schema':{'type':'object',"
+                + "'properties':{'translation':{'type':'string'},'alternatives':{'type':'array','items':{'type':'string'}}},"
+                + "'required':['translation','alternatives'],'additionalProperties':false}}}"),
+            json);
+    }
+
     // JSON written with single quotes, so it reads more easily in a C# string.
     private static string Json(string text)
     {
