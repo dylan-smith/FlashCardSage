@@ -17,9 +17,15 @@ public static class AiServicesSetup
         services.AddOptions<TranslatorOptions>().BindConfiguration(TranslatorOptions.SectionName);
         // Translation fills in a field while the user types, so a slow answer is no better than none.
         services.AddHttpClient<AzureTranslator>(client => client.Timeout = TimeSpan.FromSeconds(10));
+        // English is translated by the chat model, which writes the Spanish of Mexico. It gets no longer than the
+        // translator, which then stands in for it.
+        services.AddHttpClient<FoundryTranslator>(client => client.Timeout = TimeSpan.FromSeconds(10));
         // Every translation is kept in the database, so a text is only paid for the first time anyone types it.
         services.AddScoped<ITranslator>(provider => new CachedTranslator(
-            provider.GetRequiredService<AzureTranslator>(),
+            new MexicanSpanishTranslator(
+                provider.GetRequiredService<FoundryTranslator>(),
+                provider.GetRequiredService<AzureTranslator>(),
+                provider.GetRequiredService<ILogger<MexicanSpanishTranslator>>()),
             provider.GetRequiredService<FlashCardDbContext>(),
             provider.GetRequiredService<ILogger<CachedTranslator>>()));
         services.AddOptions<FoundryChatOptions>().BindConfiguration(FoundryChatOptions.SectionName);

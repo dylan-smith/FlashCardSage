@@ -114,6 +114,18 @@ public class CachedTranslatorTests
         Assert.Empty(dbContext.Translations);
     }
 
+    [Fact]
+    public async Task TranslateAsync_AnswersButKeepsNothing_WhenTheTranslationIsAFallback()
+    {
+        await using var dbContext = TestDb.Create();
+        var translator = new FakeTranslator { Result = Chair with { IsFallback = true } };
+
+        var result = await CreateCachedTranslator(translator, dbContext).TranslateAsync("chair", Language.English, CancellationToken.None);
+
+        AssertChair(result);
+        Assert.Empty(dbContext.Translations);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

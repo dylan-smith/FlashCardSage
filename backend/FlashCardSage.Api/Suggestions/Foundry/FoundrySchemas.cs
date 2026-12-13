@@ -51,8 +51,19 @@ public static class FoundrySchemas
         return Strict(name, properties, property);
     }
 
+    // An answer of a translation and its other meanings, { "translation": ..., "alternatives": [...] }.
+    public static object Translation(string name)
+    {
+        var properties = new
+        {
+            translation = new { type = "string" },
+            alternatives = new { type = "array", items = new { type = "string" } }
+        };
+        return Strict(name, properties, "translation", "alternatives");
+    }
+
     // The answer format for an object with these properties, all of them required.
-    private static object Strict(string name, object properties, string required)
+    private static object Strict(string name, object properties, params string[] required)
     {
         return new
         {
@@ -65,7 +76,7 @@ public static class FoundrySchemas
                 {
                     type = "object",
                     properties,
-                    required = new[] { required },
+                    required,
                     additionalProperties = false
                 }
             }

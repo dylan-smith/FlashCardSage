@@ -12,4 +12,9 @@ public interface ITranslator
 }
 
 // The likeliest translation, and for a single word its other meanings, most common first.
-public record TranslationResult(string Text, IReadOnlyList<string> Alternatives);
+public record TranslationResult(string Text, IReadOnlyList<string> Alternatives)
+{
+    // Whether this came from the second-best service because the usual one failed (see MexicanSpanishTranslator), so
+    // it isn't kept: the next request for the text tries the usual one again.
+    public bool IsFallback { get; init; }
+}

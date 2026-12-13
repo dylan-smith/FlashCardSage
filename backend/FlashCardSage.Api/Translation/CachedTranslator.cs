@@ -26,6 +26,11 @@ public class CachedTranslator(ITranslator translator, FlashCardDbContext dbConte
         }
 
         var result = await translator.TranslateAsync(text, from, cancellationToken);
+        if (result.IsFallback)
+        {
+            // The usual service failed, so the next request for the text tries it again rather than finding this.
+            return result;
+        }
 
         dbContext.Translations.Add(new CachedTranslation
         {
